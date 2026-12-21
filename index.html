@@ -57,21 +57,25 @@ canvas.quilt{display:block;width:100%;aspect-ratio:1}
 #sB .quilt{max-width:min(100%,56dvh);margin:0 auto 16px}
 .week{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;margin:28px -20px 32px;position:relative}
 .week small{font-size:13px;color:var(--sub)}
-/* 한 주가 지퍼 한 줄: 잠근 날은 이가 맞물리고, 쓴 날은 벌어짐 */
-.day{position:relative;display:block;width:100%;height:56px;padding-bottom:20px;font-weight:400}
-.week .day{height:48px}
-.day::after{content:"";position:absolute;inset:auto 0 4px;height:14px;background:var(--tape)}
-.day.zip::after{background:var(--teeth) 0 2px/6px 10px repeat-x,var(--tape)}
-.day.spent::before{content:"";position:absolute;z-index:1;inset:auto 5px 5px;height:12px;border-radius:50%;background:var(--ging) 50% 50%/12px;box-shadow:0 0 0 1.5px #B98C3E,inset 0 2px 3px rgb(20 10 0/.45)}
-.day.spent::after{background:var(--teeth) 0 2px/6px 10px repeat-x,var(--tape)}
+/* 안 쓴 날은 그날 이은 조각보 천, 쓴 날은 천이 안 붙은 빈 칸 */
+.day{position:relative;display:grid;place-items:center;width:100%;height:56px;font-weight:400}
+.week .day{height:48px;margin-top:4px}
+.day::before{content:"";position:absolute;inset:0;margin:auto;width:44px;height:44px;border-radius:2px}
+.day.zip::before{background:var(--fab) 50% 50%/96px;box-shadow:0 1px 2px rgb(20 10 0/.35),inset 0 0 0 1px rgb(20 10 0/.12)}
+.day.zip::after{content:"";position:absolute;inset:0;margin:auto;width:38px;height:38px;border:1px dashed var(--fst)}
+.day.spent::before{border:1.5px dashed var(--ink);opacity:.6}
+.day span{position:relative;z-index:1;min-width:26px;line-height:24px;border-radius:2px}
+.day.zip span{background:#FCFAF4;color:var(--sink)}
 .day.zip,.day.today{font-weight:600}
-.day.today span{border-bottom:2px solid var(--ink)}
+.day.today span{box-shadow:0 2px 0 var(--ink)}
+.day.today.zip span{box-shadow:0 2px 0 var(--sink)}
 .day:disabled{opacity:.45}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);row-gap:8px;text-align:center;touch-action:pan-y;min-height:408px;align-content:start;margin:0 -20px}
 .cal .wd{font-size:13px;color:var(--sub);padding-bottom:4px}
 .legend{display:flex;gap:24px;font-size:14px;margin-top:16px}
-.legend i{display:inline-block;width:36px;height:14px;vertical-align:-2px;margin-right:8px;background:var(--teeth) 0 2px/6px 10px repeat-x,var(--tape)}
-.legend i.s{height:12px;border-radius:50%;background:var(--ging) 50% 50%/12px;box-shadow:0 0 0 1.5px #B98C3E,inset 0 2px 3px rgb(20 10 0/.45)}
+.legend span{display:flex;align-items:center;gap:8px}
+.legend i{width:22px;height:22px;border-radius:2px;background:var(--fab) 0 0/96px;box-shadow:0 1px 2px rgb(20 10 0/.35)}
+.legend i.s{background:none;box-shadow:none;border:1.5px dashed var(--ink);opacity:.6}
 .note{color:var(--sub);font-size:14px;margin-top:12px}
 /* 목록: 구분선은 박음질 */
 .group{margin-bottom:32px}
@@ -172,7 +176,7 @@ fieldset{border:0;padding:0;margin:0 0 20px}legend{padding:0;color:var(--ssub);f
 <section id="p-cal" aria-label="달력">
   <div class="monthbar"><button class="icon" id="prev" aria-label="지난달"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 class="title" id="month"></h1><button class="icon" id="next" aria-label="다음 달"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
   <div class="cal" id="cal"></div>
-  <div class="legend"><span><i></i>잠근 날</span><span><i class="s"></i>쓴 날</span></div>
+  <div class="legend"><span><i id="lgZip"></i>안 쓴 날</span><span><i class="s"></i>쓴 날</span></div>
   <p class="note">날짜를 누르면 그날 기록을 고칠 수 있어요.</p>
   <div class="group" id="qBox"><h2 id="qT"></h2><p id="qN"></p><canvas class="quilt" id="qCal" width="1020" height="1020" aria-hidden="true"></canvas></div>
 </section>
@@ -377,6 +381,8 @@ function quilt(cv,v,chalk,p=1){const g=cv.getContext("2d"),Z=cv.width,u=Z/340,mi
       const I=6.5*u,pw=w-I*2,ph=h-I*2;let left=sew*(pw+ph)*2;g.strokeStyle=SCRAPS[a.c].st;g.lineWidth=1.3*u;g.lineCap="round";g.setLineDash([4*u,3.5*u]);
       g.beginPath();g.moveTo(I,I);let X=I,Y0=I;for(const[dx,dy]of[[pw,0],[0,ph],[-pw,0],[0,-ph]]){const l=Math.abs(dx+dy),q=Math.min(1,left/l);g.lineTo(X+dx*q,Y0+dy*q);X+=dx;Y0+=dy;left-=l;if(left<=0)break}if(sew>0)g.stroke()}
     g.restore()})}
+// 그날 이은 조각의 천
+const fabric=d=>{const v=d.slice(0,7);return layout(v)[monthDays(v).filter(x=>x<=d&&status(x)==="zip").length-1].c};
 const qName=v=>+v.slice(5)+"월 조각보",qText=(v,n)=>n>=monthDays(v).length?"한 달을 모두 이어 조각보를 완성했어요.":n?`안 쓴 날 ${n}일, ${n}조각을 이었어요.`:"안 쓴 날마다 천 조각이 하나씩 이어져요.";
 let sewing=false;
 function quiltSheet(sew){const v=today().slice(0,7);sewing=!!sew&&!calm();openSheet(qName(v),()=>{const c=el("canvas","quilt"),n=pieces(v);c.width=c.height=1020;c.setAttribute("role","img");c.setAttribute("aria-label",`${qName(v)}, ${n}조각`);
@@ -440,8 +446,8 @@ function fill(ul,d,none){const rows=[...day(d).spends.map(x=>({x,k:"s"})),...S.s
   ul.replaceChildren(...rows.map(({x,k})=>{const li=el("li"),w=el("div","what",x.name||(k==="s"?"쓴 돈":"참은 돈"));w.append(el("small","",k==="r"?"참았어요":[x.need?"꼭 필요한 돈":"썼어요",x.cat,x.why].filter(Boolean).join(", ")));
     li.append(w,el("b","num",won(x.amt)),cross((x.name||won(x.amt))+" 기록 지우기",()=>change("기록을 지웠어요.",()=>{if(k==="s")edit(d).spends=day(d).spends.filter(i=>i.id!==x.id);else S.saves=S.saves.filter(i=>i.id!==x.id)})));return li}));
   if(!rows.length&&none)ul.append(el("li","",none));return rows.length}
-function dayCell(d,first,last){const s=status(d),b=btn("day "+s,"",()=>{if(!swiped)daySheet(d)});b.append(el("span","num",parse(d).getDate()));
-  if(s==="zip"){if(!first&&status(shift(d,-1))==="zip")b.classList.add("l");if(!last&&status(shift(d,1))==="zip")b.classList.add("r")}
+function dayCell(d){const s=status(d),b=btn("day "+s,"",()=>{if(!swiped)daySheet(d)});b.append(el("span","num",parse(d).getDate()));
+  if(s==="zip"){const c=fabric(d);b.style.setProperty("--fab",weave(c).url);b.style.setProperty("--fst",SCRAPS[c].st)}
   if(d===today())b.classList.add("today");b.disabled=d>today();b.setAttribute("aria-label",nice(d)+(s==="zip"?", 안 쓴 날":s?", 쓴 날":""));return b}
 function daySheet(d){openSheet(nice(d),()=>{const s=status(d),ul=el("ul","rows"),t=el("div","two");ul.style.margin="8px 0 18px";fill(ul,d,"적은 돈이 없어요.");
   const z=btn("btn",s==="zip"?"안 쓴 날 풀기":"안 썼어요",()=>setZip(d,s!=="zip"));z.disabled=s==="spent";z.style.marginBottom="10px";
@@ -451,7 +457,7 @@ let view=today().slice(0,7),rv=view,swiped=false;
 const monthDays=v=>{const[y,m]=v.split("-").map(Number),n=new Date(y,m,0).getDate();return Array.from({length:n},(_,i)=>`${v}-${pad(i+1)}`)};
 const addM=(v,n)=>{const[y,m]=v.split("-").map(Number);return iso(new Date(y,m-1+n,1)).slice(0,7)},mName=v=>`${+v.slice(0,4)}년 ${+v.slice(5)}월`;
 function renderCal(){$("month").textContent=mName(view);$("next").disabled=view>=today().slice(0,7);const D=monthDays(view),f=parse(D[0]).getDay();
-  $("cal").replaceChildren(...[..."일월화수목금토"].map(x=>el("div","wd",x)),...D.map((d,i)=>{const wd=(f+i)%7,b=dayCell(d,wd===0||i===0,wd===6||i===D.length-1);if(!i)b.style.gridColumn=f+1;return b}));$("qT").textContent=qName(view);$("qN").textContent=qText(view,pieces(view));quilt($("qCal"),view,C.ink)}
+  $("cal").replaceChildren(...[..."일월화수목금토"].map(x=>el("div","wd",x)),...D.map((d,i)=>{const b=dayCell(d);if(!i)b.style.gridColumn=f+1;return b}));$("qT").textContent=qName(view);$("qN").textContent=qText(view,pieces(view));quilt($("qCal"),view,C.ink)}
 function turn(n){if(n>0&&view>=today().slice(0,7))return;view=addM(view,n);renderCal();move($("cal"),[{transform:`translateX(${n*60}px)`,opacity:0},{transform:"none",opacity:1}],{duration:220,easing:"ease-out"})}
 $("prev").onclick=()=>turn(-1);$("next").onclick=()=>turn(1);
 let sx=null;$("cal").addEventListener("pointerdown",e=>{sx=[e.clientX,e.clientY];swiped=false});
@@ -484,14 +490,12 @@ function paint(){const c=$("card").getContext("2d"),D=monthDays(rv),n=D.filter(d
   const txt=(t,x,y,f,col=C.ink,al="left")=>{c.font=f;c.fillStyle=col;c.textAlign=al;c.fillText(t,x,y)};
   c.save();c.scale(1.5,1.5);c.fillStyle=c.createPattern(weave(worn).canvas,"repeat");c.fillRect(0,0,720,900);c.restore();c.textBaseline="alphabetic";
   txt(mName(rv),72,122,`400 36px ${B}`,C.sub);txt(n?`${n}일을 잠가 뒀어요`:"아직 잠근 날이 없어요",72,212,`400 76px ${F}`);
-  // 한 주가 지퍼 한 줄
-  const f=parse(D[0]).getDay(),CW=1080/7,rows=Math.ceil((f+D.length)/7),RH=Math.min(140,760/rows),y0=290;
-  for(let r=0;r<rows;r++){const y=y0+r*RH+RH-50;c.fillStyle="rgba(0,0,0,.2)";c.fillRect(0,y-3,1080,46);c.fillStyle=C.tape;c.fillRect(0,y,1080,40);
-    for(let k=0;k<7;k++){const i=r*7+k-f;if(i<0||i>=D.length)continue;const s=status(D[i]),x=k*CW;
-      txt(i+1,x+CW/2,y-16,`${s==="zip"?600:400} 34px ${B}`,s?C.ink:C.sub,"center");if(!s)continue;
-      const h=q=>s==="spent"?17*Math.pow(Math.sin(Math.PI*Math.max(0,Math.min(1,(q-8)/(CW-16)))),.7):0;
-      if(s==="spent"){c.save();c.beginPath();for(let q=8;q<=CW-8;q+=3)c.lineTo(x+q,y+20-h(q));for(let q=CW-8;q>=8;q-=3)c.lineTo(x+q,y+20+h(q));c.closePath();c.fillStyle=c.createPattern(ging,"repeat");c.fill();c.restore()}
-      for(let q=5,j=0;q<CW;q+=CW/16,j++){const e=h(q),g=j%2?1:-1,H=e<2?26:14;c.drawImage(tooth,x+q-4.5,y+20+g*(e<2?3:e)-H/2,9,H)}}}
+  const f=parse(D[0]).getDay(),CW=936/7,rows=Math.ceil((f+D.length)/7),RH=Math.min(140,770/rows),y0=276,Z=Math.min(112,RH-14);
+  D.forEach((d,i)=>{const k=(f+i)%7,x=72+k*CW+(CW-Z)/2,y=y0+Math.floor((f+i)/7)*RH,s=status(d),mx=x+Z/2,my=y+Z/2;
+    if(s==="zip"){const a=fabric(d),pt=c.createPattern(weave(a).canvas,"repeat");pt.setTransform(new DOMMatrix([1.25,0,0,1.25,x,y]));c.save();c.shadowColor="rgba(20,10,0,.35)";c.shadowBlur=6;c.shadowOffsetY=3;c.fillStyle=pt;c.fillRect(x,y,Z,Z);c.restore();
+      c.strokeStyle=SCRAPS[a].st;c.lineWidth=2.5;c.setLineDash([9,7]);c.strokeRect(x+8,y+8,Z-16,Z-16);c.setLineDash([]);c.fillStyle="#FCFAF4";c.fillRect(mx-32,my-27,64,54)}
+    else if(s){c.save();c.globalAlpha=.6;c.strokeStyle=C.ink;c.lineWidth=3;c.setLineDash([10,8]);c.strokeRect(x+2,y+2,Z-4,Z-4);c.restore()}
+    txt(i+1,mx,my+12,`${s==="zip"?600:400} 34px ${B}`,s==="zip"?C.sink:s?C.ink:C.sub,"center")});
   // 꿰매 붙인 라벨
   const ly=1096;c.save();c.shadowColor="rgba(0,0,0,.3)";c.shadowBlur=10;c.shadowOffsetY=4;c.fillStyle="#FCFAF4";c.fillRect(72,ly,936,184);c.restore();
   c.strokeStyle=C.tape;c.lineWidth=4;c.setLineDash([14,10]);for(const x of[90,990]){c.beginPath();c.moveTo(x,ly+14);c.lineTo(x,ly+170);c.stroke()}c.setLineDash([]);
@@ -543,7 +547,7 @@ function render(){wear();const T=today(),st=status(T),n=streak();rendered=T;
   if($("head").textContent!==h){$("head").textContent=h;move($("head"),[{transform:"translateY(10px)",opacity:0},{transform:"none",opacity:1}],{duration:260,easing:"ease-out"})}
   $("hint").textContent=st==="zip"?"돈을 쓰게 되면 지퍼를 왼쪽으로 여세요.":st==="spent"?"내일 다시 잠글 수 있어요.":"안 썼다면 지퍼를 오른쪽 끝까지 미세요.";
   $("zip").disabled=st==="spent";$("zip").value=st==="zip"?100:0;if(!drag)slide(st==="zip"?1:0);render0();
-  $("week").replaceChildren(...[6,5,4,3,2,1,0].map(i=>{const d=shift(T,-i),c=el("div");c.append(el("small","",i?"일월화수목금토"[parse(d).getDay()]:"오늘"),dayCell(d,i===6,i===0));return c}));
+  $("week").replaceChildren(...[6,5,4,3,2,1,0].map(i=>{const d=shift(T,-i),c=el("div");c.append(el("small","",i?"일월화수목금토"[parse(d).getDay()]:"오늘"),dayCell(d));return c}));
   const qv=T.slice(0,7);quilt($("qMini"),qv,C.ink);$("qBtn").setAttribute("aria-label",`${qName(qv)} 보기, ${pieces(qv)}조각`);
   $("todayBox").hidden=!fill($("todayList"),T);renderWaits();renderCal();renderLook();
   const m=T.slice(0,7),c=monthDays(m).filter(d=>d<=T&&status(d)==="zip").length;
@@ -561,7 +565,7 @@ function checkDay(){if(rendered!==today()){const o=rendered.slice(0,7);if(view==
 function wake(){checkDay();if(dueN()!==dueSeen)renderWaits()}
 setInterval(wake,30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)wake()});
 addEventListener("storage",e=>{if(e.key===KEY){load();render()}});
-load();pos=lastPos=status(today())==="zip"?1:0;render();
+$("lgZip").style.setProperty("--fab",weave("red").url);load();pos=lastPos=status(today())==="zip"?1:0;render();
 // 처음 열면 지퍼가 살짝 움직여 미는 방향을 알려 줌
 if(!status(today())&&!calm())setTimeout(()=>{if(!drag&&!status(today())&&pos===0){slide(.09,320);setTimeout(()=>{if(!drag&&!status(today()))slide(0,420)},360)}},900);
 if("serviceWorker"in navigator&&location.protocol.startsWith("http"))navigator.serviceWorker.register("sw.js").catch(()=>{});
