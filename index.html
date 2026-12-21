@@ -48,6 +48,13 @@ h2{font-size:16px;font-weight:600}
 #zip{position:absolute;opacity:0;pointer-events:none;width:80%;left:10%;top:35%}
 .purse:has(#zip:focus-visible){outline:2px solid var(--ink)}
 .hint{margin:0 0 auto}
+/* 조각보 */
+#p-today{position:relative}
+#qBtn{position:absolute;top:0;right:0;width:64px;height:64px}
+canvas.quilt{display:block;width:100%;aspect-ratio:1}
+#qBtn canvas,#qCal{filter:drop-shadow(0 1px 2px rgb(0 0 0/.3))}
+#qBox{margin-top:36px}#qBox p{margin:2px 0 14px;color:var(--sub)}
+#sB .quilt{max-width:min(100%,56dvh);margin:0 auto 16px}
 .week{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;margin:28px -20px 32px;position:relative}
 .week small{font-size:13px;color:var(--sub)}
 /* 한 주가 지퍼 한 줄: 잠근 날은 이가 맞물리고, 쓴 날은 벌어짐 */
@@ -152,6 +159,7 @@ fieldset{border:0;padding:0;margin:0 0 20px}legend{padding:0;color:var(--ssub);f
 <section id="p-today" class="on" aria-label="오늘">
   <p class="date" id="date"></p>
   <h1 id="head" aria-live="polite"></h1>
+  <button id="qBtn" type="button"><canvas class="quilt" width="192" height="192" id="qMini" aria-hidden="true"></canvas></button>
   <div class="purse" id="purse">
     <canvas id="zipc" aria-hidden="true"></canvas><div id="pull"></div>
     <input id="zip" type="range" min="0" max="100" step="5" value="0" aria-label="지퍼. 끝까지 밀면 오늘을 돈 안 쓴 날로 기록">
@@ -166,6 +174,7 @@ fieldset{border:0;padding:0;margin:0 0 20px}legend{padding:0;color:var(--ssub);f
   <div class="cal" id="cal"></div>
   <div class="legend"><span><i></i>잠근 날</span><span><i class="s"></i>쓴 날</span></div>
   <p class="note">날짜를 누르면 그날 기록을 고칠 수 있어요.</p>
+  <div class="group" id="qBox"><h2 id="qT"></h2><p id="qN"></p><canvas class="quilt" id="qCal" width="1020" height="1020" aria-hidden="true"></canvas></div>
 </section>
 <section id="p-look" aria-label="돌아보기">
   <div class="monthbar"><button class="icon" id="rprev" aria-label="지난달"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><h1 class="title" id="rmonth"></h1><button class="icon" id="rnext" aria-label="다음 달"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div>
@@ -215,6 +224,7 @@ function clean(o){
   r.waits=(Array.isArray(o.waits)?o.waits:[]).filter(x=>x&&money(x.amt)&&Number.isFinite(x.at)&&x.at>0&&x.at<=Date.now()+WAIT).map(x=>({id:uid(),at:x.at,amt:x.amt,name:String(x.name||"").slice(0,30)}));
   r.alarm=/^([01]\d|2[0-3]):[0-5]\d$/.test(o.alarm)?o.alarm:"21:00";
   r.cloth=typeof o.cloth==="string"?o.cloth:"matcha";
+  r.sound=o.sound!==false;
   if(o.wish&&money(o.wish.amt))r.wish={name:String(o.wish.name||"").slice(0,30),amt:o.wish.amt};
   return r;
 }
@@ -243,14 +253,16 @@ const CLOTHS={
   berry:{name:"딸기우유",kind:"weave",bg:"#E9B9B6",ink:"#451820",sub:"#6E343C",tape:"#CB8B8A",thread:"#FFF6EC",lin:"#3F7A4F",mark:"#8E1F2F",leather:"#7B3F2C",sink:"#451820"},
   sky:{name:"청 셔츠",kind:"twill",bg:"#A8C2D6",ink:"#14273A",sub:"#334D64",tape:"#7898B2",thread:"#FFFFFF",lin:"#DB9F22",mark:"#8F3217",leather:"#9A5B2E",sink:"#14273A"},
   chest:{name:"밤 골덴",kind:"cord",bg:"#6E4534",ink:"#FBEFDD",sub:"#E2CAB4",tape:"#4A2C21",thread:"#E8B36A",lin:"#E27A2C",mark:"#F0B45B",leather:"#2F1D17",sink:"#3A2219"}};
+// 조각보에만 쓰는 자투리 천
+const SCRAPS={linen:{kind:"weave",bg:"#F0E6CF"},mustard:{kind:"weave",bg:"#D9A53C"},brick:{kind:"weave",bg:"#B5503F"},navy:{kind:"twill",bg:"#3B5873"},moss:{kind:"cord",bg:"#64804F"}};
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),TEX={};
-function weave(id){if(TEX[id])return TEX[id];const c=CLOTHS[id],N=192,k=document.createElement("canvas");k.width=k.height=N;const g=k.getContext("2d"),d=g.createImageData(N,N),[R,G,B]=rgb(c.bg);
+function weave(id){if(TEX[id])return TEX[id];const c=CLOTHS[id]||SCRAPS[id],N=192,k=document.createElement("canvas");k.width=k.height=N;const g=k.getContext("2d"),d=g.createImageData(N,N),[R,G,B]=rgb(c.bg);
   let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;const wa=Array.from({length:48},()=>rnd()-.5),we=Array.from({length:48},()=>rnd()-.5);
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){const a=x>>2,b=y>>2;let l;
     if(c.kind==="cord")l=Math.sin(Math.PI*((x%12)+.5)/12)*30-20+(rnd()-.5)*12;
     else{const over=c.kind==="twill"?((a+b)&3)<2:(a+b)&1,p=Math.sin(Math.PI*((over?x&3:y&3)+.5)/4);l=(over?wa[a]:we[b])*13+(p-.65)*20+(rnd()-.5)*7;if(c.kind==="twill")l+=over?-9:13}
     const i=(y*N+x)*4;d.data[i]=R+l;d.data[i+1]=G+l;d.data[i+2]=B+l;d.data[i+3]=255}
-  g.putImageData(d,0,0);return TEX[id]={canvas:k,url:`url(${k.toDataURL()})`}}
+  g.putImageData(d,0,0);let u;return TEX[id]={canvas:k,get url(){return u||(u=`url(${k.toDataURL()})`)}}}
 let C=CLOTHS.matcha,ging=null,worn="";
 function wear(){const id=CLOTHS[S.cloth]?S.cloth:"matcha";if(worn===id)return;worn=id;C=CLOTHS[id];const r=document.documentElement.style;for(const k of["bg","ink","sub","tape","thread","lin","mark","sink"])r.setProperty("--"+k,C[k]);
   r.setProperty("--smark",id==="chest"?"#8A3F0C":C.mark);r.setProperty("--cloth",weave(id).url);document.querySelector("meta[name=theme-color]").content=C.bg;
@@ -308,21 +320,67 @@ function draw(p){pos=p;$("pull").style.transform=`translateX(${X0+(X1-X0)*p}px)`
 function slide(to,ms=420){cancelAnimationFrame(anim);const from=pos;if(from===to||calm()||!W)return draw(to);
   const t0=performance.now();(function f(t){const k=Math.max(0,Math.min(1,(t-t0)/ms));draw(from+(to-from)*(1-(1-k)**3));if(k<1)anim=requestAnimationFrame(f)})(t0)}
 function setZip(d,on){if(d>today()||(on&&wants(d).length))return;const T=d===today();
-  if(change(on?(T?"오늘을 잠갔어요.":"안 쓴 날로 기록했어요."):"안 쓴 날 기록을 풀었어요.",()=>{edit(d).zip=on})&&on&&T)buzz([25,40,45])}
+  if(change(on?(T?"오늘을 잠갔어요.":"안 쓴 날로 기록했어요."):"안 쓴 날 기록을 풀었어요.",()=>{edit(d).zip=on})&&on&&T){buzz([25,40,45]);const w=pos<.995?.1:0;clack(w);
+    move($("purse"),[{transform:"none"},{transform:"translateX(3px)"},{transform:"translateX(-1px)"},{transform:"none"}],{duration:170,delay:w*1000+50,easing:"ease-out"});
+    setTimeout(()=>{if(!sheet.open&&!closing&&!drag&&page==="today"&&status(today())==="zip"&&!document.hidden)quiltSheet(true)},900)}}
 let drag=null,rendered;const P=$("pull");
 P.addEventListener("pointerdown",e=>{checkDay();if(status(today())==="spent"){buzz(15);toast("오늘은 쓴 돈이 있어서 잠글 수 없어요.");return}
   cancelAnimationFrame(anim);drag={x:e.clientX,p:pos};P.setPointerCapture(e.pointerId);e.preventDefault()});
-P.addEventListener("pointermove",e=>{if(!drag)return;draw(Math.max(0,Math.min(1,drag.p+(e.clientX-drag.x)/(X1-X0))));const k=Math.round(pos*30);if(k!==tick){tick=k;buzz(5)}});
+P.addEventListener("pointermove",e=>{if(!drag)return;draw(Math.max(0,Math.min(1,drag.p+(e.clientX-drag.x)/(X1-X0))));const k=Math.round(pos*30);if(k!==tick){tick=k;buzz(5);toothSound()}});
 function drop(cancelled){if(!drag)return;drag=null;const z=status(today())==="zip";
   if(!cancelled&&!z&&pos>.9){slide(1,120);setZip(today(),true)}else if(!cancelled&&z&&pos<.6)setZip(today(),false);else slide(z?1:0)}
 P.addEventListener("pointerup",()=>drop(false));P.addEventListener("pointercancel",()=>drop(true));
 $("zip").addEventListener("input",e=>{const v=+e.target.value,z=status(today())==="zip";if(v===100&&!z)setZip(today(),true);else if(v===0&&z)setZip(today(),false);else draw(v/100)});
 $("zip").addEventListener("blur",()=>render());
 
+/* 소리: 녹음 파일 없이 그 자리에서 만듦 */
+let AC=null,hiss=null;
+// 폰은 손을 뗀 뒤에야 소리를 허락하므로 그때마다 켜 둠
+function wakeSound(){if(!S.sound)return null;try{if(!AC){AC=new(window.AudioContext||window.webkitAudioContext)();hiss=AC.createBuffer(1,AC.sampleRate*.1,AC.sampleRate);const d=hiss.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1}
+  return AC.state==="running"?Promise.resolve():AC.resume()}catch{return null}}
+for(const t of["pointerup","keydown"])addEventListener(t,()=>wakeSound()?.catch(()=>{}),true);
+function fade(at,vol,len){const g=AC.createGain();g.gain.setValueAtTime(vol,at);g.gain.exponentialRampToValueAtTime(.0001,at+len);g.connect(AC.destination);return g}
+function scratch(at,hz,q,vol,len){const n=AC.createBufferSource(),f=AC.createBiquadFilter();n.buffer=hiss;f.type="bandpass";f.frequency.value=hz;f.Q.value=q;n.connect(f).connect(fade(at,vol,len));n.start(at,Math.random()*.04,len)}
+function ring(at,hz,vol,len){const o=AC.createOscillator();o.frequency.value=hz;o.connect(fade(at,vol,len));o.start(at);o.stop(at+len)}
+function toothSound(){if(S.sound&&AC?.state==="running")scratch(AC.currentTime,4200+Math.random()*1200,2,.22,.014)}
+// 찰, 칵
+function clack(wait){wakeSound()?.then(()=>{const t=AC.currentTime+wait;scratch(t,4600,1.5,.5,.02);ring(t,3100,.05,.04);
+  const u=t+.055;scratch(u,1900,1,.9,.035);ring(u,2350,.09,.09);ring(u,3720,.05,.07);ring(u,170,.4,.06)}).catch(()=>{})}
+
+/* 조각보: 한가운데 한 조각에서 시작해 바깥으로 이어 붙임. 달마다 모양이 다름 */
+const QL={};
+function layout(v){if(QL[v])return QL[v];const N=monthDays(v).length;let s=+v.replace("-","")*97%2147483647;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;for(let i=0;i<5;i++)rnd();
+  const runs=[1,2,2,2,3,3,3,4,5,N-26],L=[{x:0,y:0,w:1,h:1}];let x0=0,y0=0,x1=1,y1=1,side=Math.floor(rnd()*4);
+  for(const k of runs){const flat=side%2,len=flat?x1-x0:y1-y0,t=Math.max(.8,len/k*(.8+rnd()*.35)),ws=Array.from({length:k},()=>.7+rnd()*.6),sum=ws.reduce((a,b)=>a+b);let q=0;
+    for(const w of ws){const l=w/sum*len;L.push(flat?{x:x0+q,y:side===1?y1:y0-t,w:l,h:t}:{x:side===0?x1:x0-t,y:y0+q,w:t,h:l});q+=l}
+    if(side===0)x1+=t;else if(side===1)y1+=t;else if(side===2)x0-=t;else y0-=t;side=(side+1)%4}
+  const W=x1-x0,H=y1-y0,ids=["matcha","berry","sky","chest",...Object.keys(SCRAPS)],used={};
+  L.forEach((a,i)=>{a.x=(a.x-x0)/W;a.y=(a.y-y0)/H;a.w/=W;a.h/=H;const e=.004,near=L.slice(0,i).filter(b=>a.x<b.x+b.w+e&&b.x<a.x+a.w+e&&a.y<b.y+b.h+e&&b.y<a.y+a.h+e).map(b=>b.c);
+    a.c=ids.filter(c=>!near.includes(c)).map(c=>[c,(used[c]||0)+rnd()*1.5]).sort((m,n)=>m[1]-n[1])[0]?.[0]||"linen";used[a.c]=(used[a.c]||0)+1});
+  return QL[v]=L}
+const pieces=v=>monthDays(v).filter(d=>status(d)==="zip").length;
+// p는 마지막 조각을 꿰매는 정도(0~1)
+function quilt(cv,v,chalk,p=1){const g=cv.getContext("2d"),Z=cv.width,u=Z/340,mini=Z<300,L=layout(v),n=pieces(v),m=mini?2:5*u,R=Z-m*2,box=a=>[m+a.x*R,m+a.y*R,a.w*R,a.h*R];g.clearRect(0,0,Z,Z);
+  g.strokeStyle=chalk;g.lineWidth=mini?3:u;g.globalAlpha=.55;g.setLineDash(mini?[9,7]:[5*u,4*u]);if(mini)g.strokeRect(m,m,R,R);else{g.strokeRect(m,m,R,R);L.slice(n).forEach(a=>{const[x,y,w,h]=box(a);g.beginPath();if(a.x>.001){g.moveTo(x,y);g.lineTo(x,y+h)}if(a.y>.001){g.moveTo(x,y);g.lineTo(x+w,y)}g.stroke()})}g.globalAlpha=1;g.setLineDash([]);
+  L.slice(0,n).forEach((a,i)=>{const last=i===n-1&&p<1,on=last?Math.min(1,p/.3):1,sew=last?Math.max(0,(p-.3)/.7):1,[x,y,w,h]=box(a),k=weave(a.c),c=(CLOTHS[a.c]||SCRAPS[a.c]).bg,e=1-(1-on)**3;
+    g.save();g.globalAlpha=e;g.translate(x+w/2,y+h/2);g.rotate((1-e)*.16);g.scale(1+(1-e)*.35,1+(1-e)*.35);g.translate(-w/2,-h/2);
+    const f=g.createPattern(k.canvas,"repeat");f.setTransform(new DOMMatrix([u/2,0,0,u/2,0,0]));g.fillStyle=f;if(last&&sew<1){g.shadowColor="rgba(20,10,0,.4)";g.shadowBlur=10*u*(1-sew);g.shadowOffsetY=3*u*(1-sew)}g.fillRect(0,0,w,h);g.shadowColor="transparent";
+    if(mini){g.strokeStyle="rgba(20,10,0,.3)";g.lineWidth=1.5;g.strokeRect(0,0,w,h)}
+    else{const b=5*u;g.strokeStyle="rgba(20,10,0,.13)";g.lineWidth=b;g.strokeRect(b/2,b/2,w-b,h-b);g.strokeStyle="rgba(20,10,0,.3)";g.lineWidth=u*.8;g.strokeRect(0,0,w,h);
+      const I=6.5*u,pw=w-I*2,ph=h-I*2;let left=sew*(pw+ph)*2;const [r1,g1,b1]=rgb(c);g.strokeStyle=r1*.3+g1*.6+b1*.1>205?"#A8763C":"#FFF9EA";g.lineWidth=1.3*u;g.lineCap="round";g.setLineDash([4*u,3.5*u]);
+      g.beginPath();g.moveTo(I,I);let X=I,Y0=I;for(const[dx,dy]of[[pw,0],[0,ph],[-pw,0],[0,-ph]]){const l=Math.abs(dx+dy),q=Math.min(1,left/l);g.lineTo(X+dx*q,Y0+dy*q);X+=dx;Y0+=dy;left-=l;if(left<=0)break}if(sew>0)g.stroke()}
+    g.restore()})}
+const qName=v=>+v.slice(5)+"월 조각보",qText=(v,n)=>n>=monthDays(v).length?"한 달을 모두 이어 조각보를 완성했어요.":n?`안 쓴 날 ${n}일, ${n}조각을 이었어요.`:"안 쓴 날마다 천 조각이 하나씩 이어져요.";
+let sewing=false;
+function quiltSheet(sew){const v=today().slice(0,7);sewing=!!sew&&!calm();openSheet(qName(v),()=>{const c=el("canvas","quilt"),n=pieces(v);c.width=c.height=1020;c.setAttribute("role","img");c.setAttribute("aria-label",`${qName(v)}, ${n}조각`);
+    const ch=CLOTHS[worn].sink;if(sewing){sewing=false;quilt(c,v,ch,0);let t0=0;const f=t=>{t0=t0||t;const p=Math.max(0,Math.min(1,(t-t0-250)/1300));quilt(c,v,ch,p);if(p<1&&c.isConnected)requestAnimationFrame(f)};requestAnimationFrame(f)}else quilt(c,v,ch);
+    const t=el("p","",qText(v,n)+(n&&n<S.goal?` 목표까지 ${S.goal-n}조각 남았어요.`:""));t.style.marginBottom="8px";return[c,t]})}
+$("qBtn").onclick=()=>{checkDay();quiltSheet()};
+
 /* 아래에서 올라오는 창 */
 const sheet=$("sheet");let closing=false,cur=null,backTimer;
 function openSheet(title,build){if(closing)return;const fresh=!sheet.open;cur={title,build};paintSheet();
-  if(fresh){sheet.showModal();sheet.focus();history.pushState({sheet:1},"");move(sheet,[{transform:"translateY(100%)"},{transform:"none"}],{duration:280,easing:"cubic-bezier(.2,.8,.2,1)"})}
+  if(fresh){sheet.showModal();if(!$("toast").hidden)sheet.append($("toast"));sheet.focus();history.pushState({sheet:1},"");move(sheet,[{transform:"translateY(100%)"},{transform:"none"}],{duration:280,easing:"cubic-bezier(.2,.8,.2,1)"})}
   else{sheet.scrollTop=0;move($("sB"),[{transform:"translateX(28px)",opacity:0},{transform:"none",opacity:1}],{duration:200,easing:"ease-out"})}}
 function paintSheet(){$("sT").textContent=cur.title;$("sB").replaceChildren(...cur.build().filter(Boolean))}
 function hide(){clearTimeout(backTimer);if(!sheet.open)return;closing=true;
@@ -386,7 +444,7 @@ let view=today().slice(0,7),rv=view,swiped=false;
 const monthDays=v=>{const[y,m]=v.split("-").map(Number),n=new Date(y,m,0).getDate();return Array.from({length:n},(_,i)=>`${v}-${pad(i+1)}`)};
 const addM=(v,n)=>{const[y,m]=v.split("-").map(Number);return iso(new Date(y,m-1+n,1)).slice(0,7)},mName=v=>`${+v.slice(0,4)}년 ${+v.slice(5)}월`;
 function renderCal(){$("month").textContent=mName(view);$("next").disabled=view>=today().slice(0,7);const D=monthDays(view),f=parse(D[0]).getDay();
-  $("cal").replaceChildren(...[..."일월화수목금토"].map(x=>el("div","wd",x)),...D.map((d,i)=>{const wd=(f+i)%7,b=dayCell(d,wd===0||i===0,wd===6||i===D.length-1);if(!i)b.style.gridColumn=f+1;return b}))}
+  $("cal").replaceChildren(...[..."일월화수목금토"].map(x=>el("div","wd",x)),...D.map((d,i)=>{const wd=(f+i)%7,b=dayCell(d,wd===0||i===0,wd===6||i===D.length-1);if(!i)b.style.gridColumn=f+1;return b}));$("qT").textContent=qName(view);$("qN").textContent=qText(view,pieces(view));quilt($("qCal"),view,C.ink)}
 function turn(n){if(n>0&&view>=today().slice(0,7))return;view=addM(view,n);renderCal();move($("cal"),[{transform:`translateX(${n*60}px)`,opacity:0},{transform:"none",opacity:1}],{duration:220,easing:"ease-out"})}
 $("prev").onclick=()=>turn(-1);$("next").onclick=()=>turn(1);
 let sx=null;$("cal").addEventListener("pointerdown",e=>{sx=[e.clientX,e.clientY];swiped=false});
@@ -458,9 +516,10 @@ $("gear").onclick=()=>openSheet("설정",()=>{const r=[],standalone=matchMedia("
   const note=el("p","","저장하기 전에 '매일 반복'과 알림이 켜져 있는지 확인하세요. 끄려면 캘린더에서 '지갑 잠글 시간'을 지우세요.");note.style.marginTop="10px";
   a.append(el("h2","","저녁 알림"),el("p","","폰 캘린더에 매일 반복되는 일정을 넣어 알려 드려요."),l,two,note);
   const cl=el("div","block"),cg=el("div","cloths");cl.append(el("h2","","천 고르기"),cg);for(const[id,c]of Object.entries(CLOTHS)){const x=btn("","",()=>{S.cloth=id;save();paintSheet()}),i=el("i");i.style.backgroundImage=weave(id).url;i.style.borderColor=c.lin;x.setAttribute("aria-pressed",worn===id);x.append(i,c.name);cg.append(x)}
+  const so=el("div","block"),sl=el("label","check"),sc=el("input"),sp=el("span","","지퍼 소리");sc.type="checkbox";sc.checked=S.sound;sc.onchange=()=>{S.sound=sc.checked;save();if(S.sound)clack(0)};sp.append(el("small","","밀 때 드르륵, 다 잠기면 찰칵 소리가 나요."));sl.style.marginBottom="0";sl.append(sc,sp);so.append(sl);
   const b=el("div"),bt=el("div","two");bt.style.marginTop="10px";
   bt.append(btn("btn soft","백업하기",()=>send(new Blob([JSON.stringify(S,null,1)],{type:"application/json"}),`지갑꾹-백업-${today()}.json`,"application/json","백업 파일을 저장했어요.")),btn("btn soft","불러오기",()=>$("file").click()));
-  b.append(el("h2","","기록 백업"),el("p","","기록은 이 폰에만 저장돼요. 앱을 지우거나 폰을 바꾸기 전에 백업하세요."),bt);r.push(cl,a,b);return r});
+  b.append(el("h2","","기록 백업"),el("p","","기록은 이 폰에만 저장돼요. 앱을 지우거나 폰을 바꾸기 전에 백업하세요."),bt);r.push(cl,so,a,b);return r});
 $("file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;let n;try{n=clean(JSON.parse(await f.text()))}catch{toast("지갑 꾹 백업 파일이 아니에요. 다른 파일을 골라 주세요.");return}change("백업한 기록으로 바꿨어요.",()=>S=n)};
 
 /* 화면 그리기 */
@@ -478,6 +537,7 @@ function render(){wear();const T=today(),st=status(T),n=streak();rendered=T;
   $("hint").textContent=st==="zip"?"돈을 쓰게 되면 지퍼를 왼쪽으로 여세요.":st==="spent"?"내일 다시 잠글 수 있어요.":"안 썼다면 지퍼를 오른쪽 끝까지 미세요.";
   $("zip").disabled=st==="spent";$("zip").value=st==="zip"?100:0;if(!drag)slide(st==="zip"?1:0);render0();
   $("week").replaceChildren(...[6,5,4,3,2,1,0].map(i=>{const d=shift(T,-i),c=el("div");c.append(el("small","",i?"일월화수목금토"[parse(d).getDay()]:"오늘"),dayCell(d,i===6,i===0));return c}));
+  const qv=T.slice(0,7);quilt($("qMini"),qv,C.ink);$("qBtn").setAttribute("aria-label",`${qName(qv)} 보기, ${pieces(qv)}조각`);
   $("todayBox").hidden=!fill($("todayList"),T);renderWaits();renderCal();renderLook();
   const m=T.slice(0,7),c=monthDays(m).filter(d=>d<=T&&status(d)==="zip").length;
   $("gNum").textContent=`${c}일 / ${S.goal}일`;$("gBar").style.width=Math.min(100,c/S.goal*100)+"%";
@@ -487,7 +547,7 @@ function render(){wear();const T=today(),st=status(T),n=streak();rendered=T;
   if(w){$("wBar").style.width=Math.min(100,sum/w.amt*100)+"%";const nm=w.name||"갖고 싶은 것";$("wText").textContent=sum>=w.amt?`${nm} 값 ${won(w.amt)}만큼 지켰어요.`:`${nm}까지 ${won(w.amt-sum)} 남았어요.`}
   else $("wText").textContent="갖고 싶은 것을 정하면 얼마나 가까워졌는지 보여 드려요.";
   $("editWish").textContent=w?"갖고 싶은 것 바꾸기":"갖고 싶은 것 정하기";
-  if(sheet.open&&!closing&&cur&&sheet.querySelector(".rows"))paintSheet()}
+  if(sheet.open&&!closing&&cur&&sheet.querySelector(".rows,.quilt"))paintSheet()}
 
 /* 날짜가 바뀌거나 앱으로 돌아왔을 때 */
 function checkDay(){if(rendered!==today()){const o=rendered.slice(0,7);if(view===o)view=today().slice(0,7);if(rv===o)rv=today().slice(0,7);render()}}
