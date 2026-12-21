@@ -253,14 +253,21 @@ const CLOTHS={
   berry:{name:"딸기우유",kind:"weave",bg:"#E9B9B6",ink:"#451820",sub:"#6E343C",tape:"#CB8B8A",thread:"#FFF6EC",lin:"#3F7A4F",mark:"#8E1F2F",leather:"#7B3F2C",sink:"#451820"},
   sky:{name:"청 셔츠",kind:"twill",bg:"#A8C2D6",ink:"#14273A",sub:"#334D64",tape:"#7898B2",thread:"#FFFFFF",lin:"#DB9F22",mark:"#8F3217",leather:"#9A5B2E",sink:"#14273A"},
   chest:{name:"밤 골덴",kind:"cord",bg:"#6E4534",ink:"#FBEFDD",sub:"#E2CAB4",tape:"#4A2C21",thread:"#E8B36A",lin:"#E27A2C",mark:"#F0B45B",leather:"#2F1D17",sink:"#3A2219"}};
-// 조각보에만 쓰는 자투리 천
-const SCRAPS={linen:{kind:"weave",bg:"#F0E6CF"},mustard:{kind:"weave",bg:"#D9A53C"},brick:{kind:"weave",bg:"#B5503F"},navy:{kind:"twill",bg:"#3B5873"},moss:{kind:"cord",bg:"#64804F"}};
+// 조각보에 쓰는 자투리 천. 줄은 [간격, 시작, 굵기, 색, 진하기]이고 가로세로로 똑같이 짜서 체크가 됨
+const ging2=(col,p,st)=>({kind:"check",bg:"#FFF8EC",st,lines:[[p,0,p/2,col,.55]]});
+const SCRAPS={red:ging2("#C8372D",48,"#8E2119"),green:ging2("#3F7A4F",32,"#28553A"),mustard:ging2("#DB9F22",48,"#8F5F0C"),navy:ging2("#2F4F70",24,"#22394F"),pink:ging2("#DE8590",32,"#A34553"),
+  pane:{kind:"check",bg:"#F0E6CF",st:"#7B4630",lines:[[48,0,5,"#7B4630",.6]]},
+  shirt:{kind:"check",bg:"#C3D6E4",st:"#FFFFFF",lines:[[48,0,5,"#2F4F70",.55],[48,24,5,"#C8372D",.5]]},
+  mossy:{kind:"check",bg:"#7E9A62",st:"#FFF9EA",lines:[[64,0,28,"#3E5F3A",.45],[64,44,5,"#FFF3D2",.65]]},
+  wool:{kind:"check",bg:"#BC4A3B",st:"#FFF9EA",lines:[[64,0,28,"#3A2A3E",.35],[64,44,5,"#F3D27A",.6]]},
+  linen:{kind:"weave",bg:"#F0E6CF",st:"#A8763C"},sage:{kind:"weave",bg:"#B9C490",st:"#FFF9EA"}};
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),TEX={};
-function weave(id){if(TEX[id])return TEX[id];const c=CLOTHS[id]||SCRAPS[id],N=192,k=document.createElement("canvas");k.width=k.height=N;const g=k.getContext("2d"),d=g.createImageData(N,N),[R,G,B]=rgb(c.bg);
+function weave(id){if(TEX[id])return TEX[id];const c=CLOTHS[id]||SCRAPS[id],N=192,k=document.createElement("canvas");k.width=k.height=N;const g=k.getContext("2d"),d=g.createImageData(N,N),base=rgb(c.bg),ls=(c.lines||[]).map(l=>[...l.slice(0,3),rgb(l[3]),l[4]]);let R,G,B;
   let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;const wa=Array.from({length:48},()=>rnd()-.5),we=Array.from({length:48},()=>rnd()-.5);
   for(let y=0;y<N;y++)for(let x=0;x<N;x++){const a=x>>2,b=y>>2;let l;
     if(c.kind==="cord")l=Math.sin(Math.PI*((x%12)+.5)/12)*30-20+(rnd()-.5)*12;
     else{const over=c.kind==="twill"?((a+b)&3)<2:(a+b)&1,p=Math.sin(Math.PI*((over?x&3:y&3)+.5)/4);l=(over?wa[a]:we[b])*13+(p-.65)*20+(rnd()-.5)*7;if(c.kind==="twill")l+=over?-9:13}
+    [R,G,B]=base;for(const[q,o,w,k,al]of ls)for(const t of[x,y])if((t-o+q)%q<w){R+=(k[0]-R)*al;G+=(k[1]-G)*al;B+=(k[2]-B)*al}
     const i=(y*N+x)*4;d.data[i]=R+l;d.data[i+1]=G+l;d.data[i+2]=B+l;d.data[i+3]=255}
   g.putImageData(d,0,0);let u;return TEX[id]={canvas:k,get url(){return u||(u=`url(${k.toDataURL()})`)}}}
 let C=CLOTHS.matcha,ging=null,worn="";
@@ -354,7 +361,7 @@ function layout(v){if(QL[v])return QL[v];const N=monthDays(v).length;let s=+v.re
   for(const k of runs){const flat=side%2,len=flat?x1-x0:y1-y0,t=Math.max(.8,len/k*(.8+rnd()*.35)),ws=Array.from({length:k},()=>.7+rnd()*.6),sum=ws.reduce((a,b)=>a+b);let q=0;
     for(const w of ws){const l=w/sum*len;L.push(flat?{x:x0+q,y:side===1?y1:y0-t,w:l,h:t}:{x:side===0?x1:x0-t,y:y0+q,w:t,h:l});q+=l}
     if(side===0)x1+=t;else if(side===1)y1+=t;else if(side===2)x0-=t;else y0-=t;side=(side+1)%4}
-  const W=x1-x0,H=y1-y0,ids=["matcha","berry","sky","chest",...Object.keys(SCRAPS)],used={};
+  const W=x1-x0,H=y1-y0,ids=Object.keys(SCRAPS),used={};
   L.forEach((a,i)=>{a.x=(a.x-x0)/W;a.y=(a.y-y0)/H;a.w/=W;a.h/=H;const e=.004,near=L.slice(0,i).filter(b=>a.x<b.x+b.w+e&&b.x<a.x+a.w+e&&a.y<b.y+b.h+e&&b.y<a.y+a.h+e).map(b=>b.c);
     a.c=ids.filter(c=>!near.includes(c)).map(c=>[c,(used[c]||0)+rnd()*1.5]).sort((m,n)=>m[1]-n[1])[0]?.[0]||"linen";used[a.c]=(used[a.c]||0)+1});
   return QL[v]=L}
@@ -362,12 +369,12 @@ const pieces=v=>monthDays(v).filter(d=>status(d)==="zip").length;
 // p는 마지막 조각을 꿰매는 정도(0~1)
 function quilt(cv,v,chalk,p=1){const g=cv.getContext("2d"),Z=cv.width,u=Z/340,mini=Z<300,L=layout(v),n=pieces(v),m=mini?2:5*u,R=Z-m*2,box=a=>[m+a.x*R,m+a.y*R,a.w*R,a.h*R];g.clearRect(0,0,Z,Z);
   g.strokeStyle=chalk;g.lineWidth=mini?3:u;g.globalAlpha=.55;g.setLineDash(mini?[9,7]:[5*u,4*u]);if(mini)g.strokeRect(m,m,R,R);else{g.strokeRect(m,m,R,R);L.slice(n).forEach(a=>{const[x,y,w,h]=box(a);g.beginPath();if(a.x>.001){g.moveTo(x,y);g.lineTo(x,y+h)}if(a.y>.001){g.moveTo(x,y);g.lineTo(x+w,y)}g.stroke()})}g.globalAlpha=1;g.setLineDash([]);
-  L.slice(0,n).forEach((a,i)=>{const last=i===n-1&&p<1,on=last?Math.min(1,p/.3):1,sew=last?Math.max(0,(p-.3)/.7):1,[x,y,w,h]=box(a),k=weave(a.c),c=(CLOTHS[a.c]||SCRAPS[a.c]).bg,e=1-(1-on)**3;
+  L.slice(0,n).forEach((a,i)=>{const last=i===n-1&&p<1,on=last?Math.min(1,p/.3):1,sew=last?Math.max(0,(p-.3)/.7):1,[x,y,w,h]=box(a),k=weave(a.c),e=1-(1-on)**3;
     g.save();g.globalAlpha=e;g.translate(x+w/2,y+h/2);g.rotate((1-e)*.16);g.scale(1+(1-e)*.35,1+(1-e)*.35);g.translate(-w/2,-h/2);
     const f=g.createPattern(k.canvas,"repeat");f.setTransform(new DOMMatrix([u/2,0,0,u/2,0,0]));g.fillStyle=f;if(last&&sew<1){g.shadowColor="rgba(20,10,0,.4)";g.shadowBlur=10*u*(1-sew);g.shadowOffsetY=3*u*(1-sew)}g.fillRect(0,0,w,h);g.shadowColor="transparent";
     if(mini){g.strokeStyle="rgba(20,10,0,.3)";g.lineWidth=1.5;g.strokeRect(0,0,w,h)}
     else{const b=5*u;g.strokeStyle="rgba(20,10,0,.13)";g.lineWidth=b;g.strokeRect(b/2,b/2,w-b,h-b);g.strokeStyle="rgba(20,10,0,.3)";g.lineWidth=u*.8;g.strokeRect(0,0,w,h);
-      const I=6.5*u,pw=w-I*2,ph=h-I*2;let left=sew*(pw+ph)*2;const [r1,g1,b1]=rgb(c);g.strokeStyle=r1*.3+g1*.6+b1*.1>205?"#A8763C":"#FFF9EA";g.lineWidth=1.3*u;g.lineCap="round";g.setLineDash([4*u,3.5*u]);
+      const I=6.5*u,pw=w-I*2,ph=h-I*2;let left=sew*(pw+ph)*2;g.strokeStyle=SCRAPS[a.c].st;g.lineWidth=1.3*u;g.lineCap="round";g.setLineDash([4*u,3.5*u]);
       g.beginPath();g.moveTo(I,I);let X=I,Y0=I;for(const[dx,dy]of[[pw,0],[0,ph],[-pw,0],[0,-ph]]){const l=Math.abs(dx+dy),q=Math.min(1,left/l);g.lineTo(X+dx*q,Y0+dy*q);X+=dx;Y0+=dy;left-=l;if(left<=0)break}if(sew>0)g.stroke()}
     g.restore()})}
 const qName=v=>+v.slice(5)+"월 조각보",qText=(v,n)=>n>=monthDays(v).length?"한 달을 모두 이어 조각보를 완성했어요.":n?`안 쓴 날 ${n}일, ${n}조각을 이었어요.`:"안 쓴 날마다 천 조각이 하나씩 이어져요.";
