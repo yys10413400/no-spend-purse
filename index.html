@@ -254,13 +254,13 @@ const CLOTHS={
   sky:{name:"청 셔츠",kind:"twill",bg:"#A8C2D6",ink:"#14273A",sub:"#334D64",tape:"#7898B2",thread:"#FFFFFF",lin:"#DB9F22",mark:"#8F3217",leather:"#9A5B2E",sink:"#14273A"},
   chest:{name:"밤 골덴",kind:"cord",bg:"#6E4534",ink:"#FBEFDD",sub:"#E2CAB4",tape:"#4A2C21",thread:"#E8B36A",lin:"#E27A2C",mark:"#F0B45B",leather:"#2F1D17",sink:"#3A2219"}};
 // 조각보에 쓰는 자투리 천. 줄은 [간격, 시작, 굵기, 색, 진하기]이고 가로세로로 똑같이 짜서 체크가 됨
-const ging2=(col,p,st)=>({kind:"check",bg:"#FFF8EC",st,lines:[[p,0,p/2,col,.55]]});
-const SCRAPS={red:ging2("#C8372D",48,"#8E2119"),green:ging2("#3F7A4F",32,"#28553A"),mustard:ging2("#DB9F22",48,"#8F5F0C"),navy:ging2("#2F4F70",24,"#22394F"),pink:ging2("#DE8590",32,"#A34553"),
-  pane:{kind:"check",bg:"#F0E6CF",st:"#7B4630",lines:[[48,0,5,"#7B4630",.6]]},
-  shirt:{kind:"check",bg:"#C3D6E4",st:"#FFFFFF",lines:[[48,0,5,"#2F4F70",.55],[48,24,5,"#C8372D",.5]]},
-  mossy:{kind:"check",bg:"#7E9A62",st:"#FFF9EA",lines:[[64,0,28,"#3E5F3A",.45],[64,44,5,"#FFF3D2",.65]]},
-  wool:{kind:"check",bg:"#BC4A3B",st:"#FFF9EA",lines:[[64,0,28,"#3A2A3E",.35],[64,44,5,"#F3D27A",.6]]},
-  linen:{kind:"weave",bg:"#F0E6CF",st:"#A8763C"},sage:{kind:"weave",bg:"#B9C490",st:"#FFF9EA"}};
+const ging2=(col,p,st)=>({kind:"check",bg:"#FBF3E2",st,lines:[[p,0,p/2,col,.55]]});
+const SCRAPS={red:ging2("#C5564A",48,"#96392F"),green:ging2("#7D9259",32,"#56683A"),butter:ging2("#DDB565",48,"#94702B"),blue:ging2("#7F9AAC",24,"#4D687A"),pink:ging2("#DDA196",32,"#A9665B"),
+  pane:{kind:"check",bg:"#F3E9D3",st:"#A4574A",lines:[[48,0,5,"#B9685B",.6]]},
+  shirt:{kind:"check",bg:"#CBD6D8",st:"#FFFBF0",lines:[[48,0,5,"#6F8A9C",.6],[48,24,5,"#FBF3E2",.75]]},
+  mossy:{kind:"check",bg:"#A9B783",st:"#FFFBF0",lines:[[64,0,28,"#7D9259",.4],[64,44,5,"#FBF3E2",.7]]},
+  wool:{kind:"check",bg:"#D08A7C",st:"#FFFBF0",lines:[[64,0,28,"#B4594D",.38],[64,44,5,"#F6E2B4",.7]]},
+  linen:{kind:"weave",bg:"#F3E9D3",st:"#A98A5C"},sage:{kind:"weave",bg:"#C3CCA0",st:"#FFFBF0"}};
 const rgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),TEX={};
 function weave(id){if(TEX[id])return TEX[id];const c=CLOTHS[id]||SCRAPS[id],N=192,k=document.createElement("canvas");k.width=k.height=N;const g=k.getContext("2d"),d=g.createImageData(N,N),base=rgb(c.bg),ls=(c.lines||[]).map(l=>[...l.slice(0,3),rgb(l[3]),l[4]]);let R,G,B;
   let s=7;const rnd=()=>(s=(s*16807)%2147483647)/2147483647;const wa=Array.from({length:48},()=>rnd()-.5),we=Array.from({length:48},()=>rnd()-.5);
