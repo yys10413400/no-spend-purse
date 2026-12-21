@@ -87,7 +87,24 @@ label.f input{display:block;width:100%;min-height:52px;margin-top:4px;padding:0 
 .err{color:#A3123F;font-weight:600;min-height:1.5em;margin-top:8px}
 dialog .actions{margin:8px 0 0}
 #toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom));transform:translateX(-50%);width:max-content;max-width:calc(100% - 40px);background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-weight:600}
-@media(min-width:1040px){main{max-width:1240px;display:grid;grid-template-columns:repeat(3,1fr);gap:56px;padding:48px 40px;align-items:start}section{display:block}nav{display:none}#toast{bottom:32px}dialog{margin:auto;border-radius:24px}}
+.wide{grid-column:1/-1}
+#waitBox{margin-bottom:28px}
+.wait{padding:14px 0;border-bottom:2px solid var(--butter-deep)}
+.wait .row{display:flex;gap:8px;align-items:center}.wait .what{flex:1;min-width:0;font-weight:600}
+.wait .actions{margin:8px 0 0}.wait .btn{min-height:46px}
+.wait.due{background:var(--paper);border:0;border-radius:16px;padding:14px;margin:8px 0}
+fieldset{border:0;padding:0;margin-top:16px}legend{font-weight:600;padding:0}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}.pick label{position:relative}
+.pick input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.pick span{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;background:var(--butter);font-weight:600}
+.pick input:checked+span{background:var(--denim);color:#fff}.pick input:focus-visible+span{outline:3px solid var(--ink);outline-offset:2px}
+.bars{margin:10px 0 0}.bars li{display:block;border:0;padding:6px 0}.bars .row{display:flex;justify-content:space-between;gap:12px}
+.bars .bar{height:14px;margin-top:4px;border-radius:0 5px 5px 0;background:var(--denim);min-width:3px}
+#p-look .monthbar{margin-bottom:14px}
+#card{display:block;width:100%;height:auto;border-radius:16px;margin:12px 0;box-shadow:0 0 0 2px var(--ink)}
+.full{width:100%}
+@media(min-width:820px){main{max-width:960px;display:grid;grid-template-columns:repeat(2,1fr);gap:56px;padding:48px 40px;align-items:start}#p-goal{order:1}section{display:block}nav{display:none}#toast{bottom:32px}dialog{margin:auto;border-radius:24px}}
+@media(min-width:1400px){main{max-width:1640px;grid-template-columns:repeat(4,1fr);gap:48px}}
 </style>
 </head>
 <body>
@@ -118,7 +135,9 @@ dialog .actions{margin:8px 0 0}
   <div class="actions">
     <button class="btn" id="addSave">참았어요</button>
     <button class="btn line" id="addSpend">돈 썼어요</button>
+    <button class="btn line wide" id="addWait">사고 싶은 게 생겼어요</button>
   </div>
+  <div id="waitBox"><h2>대기함</h2><p id="waitText"></p><div id="waits"></div></div>
   <h2>오늘 기록</h2>
   <ul id="todayList"></ul>
 </section>
@@ -128,19 +147,33 @@ dialog .actions{margin:8px 0 0}
   <div class="legend"><span><i style="background:var(--denim)"></i>안 쓴 날</span><span><i style="background:var(--lining)"></i>쓴 날</span></div>
   <div class="sheet" id="detail"></div>
 </section>
+<section id="p-look" aria-label="돌아보기">
+  <div class="monthbar"><button id="rprev" aria-label="지난달"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="3"><path d="M15 4 7 12l8 8"/></svg></button><h2 id="rmonth"></h2><button id="rnext" aria-label="다음 달"><svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="3"><path d="m9 4 8 8-8 8"/></svg></button></div>
+  <div class="block"><h2>어디에 많이 썼나</h2><p id="catText"></p><ul class="bars" id="catBars"></ul></div>
+  <div class="block"><h2>왜 썼나</h2><p id="whyText"></p><ul class="bars" id="whyBars"></ul></div>
+  <h2>한 달 결과</h2><p>쓴 금액은 카드에 나오지 않아요.</p>
+  <canvas id="card" width="1080" height="1350" role="img"></canvas>
+  <button class="btn full" id="share">결과 카드 보내기</button>
+</section>
 <section id="p-goal" aria-label="목표">
   <div class="block"><h2>이번 달 안 쓴 날</h2><p class="big num" id="gNum"></p><div class="track"><i id="gBar"></i></div><p id="gText"></p><button class="text" id="editGoal">목표 바꾸기</button></div>
   <div class="block"><h2>참아서 지킨 돈</h2><p class="big num" id="sNum"></p><div id="wishBox"><div class="track"><i id="wBar"></i></div></div><p id="wText"></p><button class="text" id="editWish"></button></div>
+  <div class="block"><h2>저녁 알림</h2><p>휴대폰 캘린더에 매일 반복되는 일정을 넣어 알려 드려요. 앱이 꺼져 있어도 울려요. 시각을 정하고 쓰는 캘린더를 누르세요.</p>
+    <label class="f">알림 시각<input type="time" id="alarm" required></label>
+    <div class="actions" style="margin-bottom:8px"><button class="btn" id="gcal">구글 캘린더</button><button class="btn line" id="ics">아이폰 캘린더</button></div>
+    <p>저장하기 전에 '매일 반복'과 알림이 켜져 있는지 확인하세요. 끄거나 시각을 바꾸려면 캘린더에서 '지갑 잠글 시간' 일정을 지우거나 고치세요.</p></div>
   <h2>기록 보관</h2><p>기록은 이 기기의 브라우저에만 저장돼요. 브라우저 기록을 지우면 함께 사라지니 가끔 백업하세요.</p>
   <button class="text" id="backup">백업 파일 받기</button> <button class="text" id="restore">백업 불러오기</button><input type="file" id="file" accept=".json,application/json" hidden>
 </section>
 </main>
-<nav aria-label="화면"><button data-p="today" aria-current="page">오늘</button><button data-p="cal">달력</button><button data-p="goal">목표</button></nav>
+<nav aria-label="화면"><button data-p="today" aria-current="page">오늘</button><button data-p="cal">달력</button><button data-p="look">돌아보기</button><button data-p="goal">목표</button></nav>
 <dialog id="dlg" aria-labelledby="dT"><form id="form" novalidate>
   <h2 id="dT"></h2><div class="chips" id="chips"></div>
   <label class="f" id="nameL"><span></span><input id="name" maxlength="30" autocomplete="off"></label>
   <label class="f" id="amtL"><span></span><input id="amt" inputmode="numeric" autocomplete="off"></label>
   <label class="check" id="needL"><input type="checkbox" id="need"><span>꼭 필요한 돈이었어요<small>교통비, 병원비처럼요. 안 쓴 날 기록은 그대로예요.</small></span></label>
+  <fieldset id="catF"><legend>어디에 썼나요?</legend><div class="pick" id="cats"></div></fieldset>
+  <fieldset id="whyF"><legend>왜 썼나요?</legend><div class="pick" id="whys"></div></fieldset>
   <p class="err" id="err" role="alert"></p>
   <div class="actions"><button type="button" class="btn line" id="cancel">취소</button><button class="btn" id="ok"></button></div>
 </form></dialog>
@@ -155,6 +188,7 @@ const today=()=>iso(new Date()), won=n=>n.toLocaleString("ko-KR")+"원";
 const nice=s=>parse(s).toLocaleDateString("ko-KR",{month:"long",day:"numeric",weekday:"long"});
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 
+const CATS=["커피·음료","밥·배달","간식","쇼핑","교통","놀이","생활","기타"],WHYS=["스트레스","심심해서","할인해서","남들 따라","기분 내려고","그냥"],WAIT=864e5;
 // 저장된 자료나 백업 파일을 믿을 수 있는 모양으로 정리
 function clean(o){
   if(!o||typeof o!=="object"||!o.days||typeof o.days!=="object")throw Error("형식");
@@ -162,9 +196,11 @@ function clean(o){
   const money=n=>Number.isSafeInteger(n)&&n>0&&n<=999999999;
   const r={days:{},saves:[],goal:Number.isInteger(o.goal)&&o.goal>0&&o.goal<32?o.goal:15,wish:null};
   for(const[k,v]of Object.entries(o.days)){ if(!okD(k)||!v)continue;
-    const spends=(Array.isArray(v.spends)?v.spends:[]).filter(x=>x&&money(x.amt)).map(x=>({id:uid(),amt:x.amt,name:String(x.name||"").slice(0,30),need:!!x.need}));
+    const spends=(Array.isArray(v.spends)?v.spends:[]).filter(x=>x&&money(x.amt)).map(x=>({id:uid(),amt:x.amt,name:String(x.name||"").slice(0,30),need:!!x.need,cat:CATS.includes(x.cat)?x.cat:"",why:WHYS.includes(x.why)?x.why:""}));
     r.days[k]={zip:!!v.zip&&spends.every(x=>x.need),spends}; }
   r.saves=(Array.isArray(o.saves)?o.saves:[]).filter(x=>x&&okD(x.date)&&money(x.amt)).map(x=>({id:uid(),date:x.date,amt:x.amt,name:String(x.name||"").slice(0,30)}));
+  r.waits=(Array.isArray(o.waits)?o.waits:[]).filter(x=>x&&money(x.amt)&&Number.isFinite(x.at)&&x.at>0&&x.at<=Date.now()+WAIT).map(x=>({id:uid(),at:x.at,amt:x.amt,name:String(x.name||"").slice(0,30)}));
+  r.alarm=/^([01]\d|2[0-3]):[0-5]\d$/.test(o.alarm)?o.alarm:"21:00";
   if(o.wish&&money(o.wish.amt))r.wish={name:String(o.wish.name||"").slice(0,30),amt:o.wish.amt};
   return r;
 }
@@ -204,7 +240,7 @@ $("zip").addEventListener("blur",()=>render());
 function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!=null)n.textContent=text;return n}
 function fill(ul,d){ul.replaceChildren();const rows=[...day(d).spends.map(x=>({x,k:"s"})),...S.saves.filter(x=>x.date===d).map(x=>({x,k:"r"}))];
   if(!rows.length){ul.append(el("li","empty","아직 적은 돈이 없어요."));return}
-  for(const{x,k}of rows){const li=el("li"),w=el("div","what",x.name||(k==="s"?"쓴 돈":"참은 돈"));w.append(el("small","",k==="r"?"참았어요":x.need?"꼭 필요한 돈":"썼어요"));
+  for(const{x,k}of rows){const li=el("li"),w=el("div","what",x.name||(k==="s"?"쓴 돈":"참은 돈"));w.append(el("small","",k==="r"?"참았어요":[x.need?"꼭 필요한 돈":"썼어요",x.cat,x.why].filter(Boolean).join(", ")));
     const b=el("button","del","×");b.setAttribute("aria-label",(x.name||won(x.amt))+" 기록 지우기");
     b.onclick=()=>{if(!confirm(`'${x.name||won(x.amt)}' 기록을 지울까요?`))return;if(k==="s")day(d).spends=day(d).spends.filter(i=>i!==x);else S.saves=S.saves.filter(i=>i!==x);save()};
     li.append(w,el("b","num",won(x.amt)),b);ul.append(li)}}
@@ -215,7 +251,7 @@ function render(){const T=today(),st=status(T),n=streak();rendered=T;
   $("hint").textContent=st==="zip"?"돈을 쓰게 되면 지퍼를 다시 왼쪽으로 여세요.":st==="spent"?"내일 다시 잠그면 돼요. 잘못 적었다면 아래에서 지우세요.":"안 썼다면 지퍼를 오른쪽 끝까지 미세요.";
   $("purse").classList.toggle("locked",st==="spent");$("zip").disabled=st==="spent";$("zip").value=st==="zip"?100:0;
   if(!drag)slide(st==="zip"?1:0);
-  fill($("todayList"),T);renderCal();
+  fill($("todayList"),T);renderCal();renderWaits();renderLook();if(document.activeElement!==$("alarm"))$("alarm").value=S.alarm;
   const m=T.slice(0,7),c=Object.keys(S.days).filter(d=>d.startsWith(m)&&d<=T&&status(d)==="zip").length;
   $("gNum").textContent=`${c}일 / ${S.goal}일`;$("gBar").style.width=Math.min(100,c/S.goal*100)+"%";
   const end=new Date(parse(T).getFullYear(),parse(T).getMonth()+1,0).getDate(),left=end-parse(T).getDate()+(st===""?1:0),needN=S.goal-c;
@@ -240,41 +276,112 @@ function renderCal(){const T=today(),[y,m]=view.split("-").map(Number),box=$("ca
   D.replaceChildren(el("h2","",nice(sel)),el("p","",s==="zip"?"지갑을 잠근 날이에요.":s?"지갑이 열린 날이에요.":"아직 기록이 없는 날이에요."),ul,act);
 }
 
+/* 대기함 */
+function renderWaits(){const now=Date.now(),L=[...S.waits].sort((a,b)=>a.at-b.at),due=L.filter(x=>now-x.at>=WAIT).length;
+  $("waitText").textContent=!L.length?"사고 싶은 게 생기면 넣어 두세요. 24시간 뒤에 다시 물어볼게요.":due?`${due}개가 24시간을 채웠어요.`:"24시간이 지나면 다시 물어볼게요.";
+  $("waits").replaceChildren(...L.map(x=>{const over=now-x.at>=WAIT,c=el("div","wait"+(over?" due":"")),row=el("div","row"),w=el("div","what",x.name||"이름 없는 물건");
+    const t=new Date(x.at+WAIT),when=(iso(t)===today()?"오늘 ":iso(t)===shift(today(),1)?"내일 ":"")+t.toLocaleTimeString("ko-KR",{hour:"numeric",minute:"2-digit"});
+    const small=el("small","",over?"아직도 사고 싶나요?":when+"까지 기다려요");small.style.display="block";w.append(small);
+    const del=el("button","del","×");del.setAttribute("aria-label",(x.name||"물건")+" 대기함에서 지우기");del.onclick=()=>{if(confirm("대기함에서 지울까요? 참은 돈에는 더하지 않아요.")){S.waits=S.waits.filter(i=>i!==x);save()}};
+    row.append(w,el("b","num",won(x.amt)),del);
+    const a=el("div","actions"),no=el("button","btn","안 살래요"),yes=el("button","btn line","샀어요");
+    no.onclick=()=>{S.waits=S.waits.filter(i=>i!==x);S.saves.push({id:uid(),date:today(),name:x.name,amt:x.amt});if(save())toast(won(x.amt)+"을 지켰어요.")};
+    yes.onclick=()=>open("spend",today(),x);a.append(no,yes);c.append(row,a);return c}))}
+
+/* 돌아보기 */
+let rv=today().slice(0,7);
+function bars(ul,rows,key,none){const m=new Map();for(const x of rows){const k=x[key]||none,o=m.get(k)||{n:0,sum:0};o.n++;o.sum+=x.amt;m.set(k,o)}
+  const L=[...m].sort((a,b)=>b[1].sum-a[1].sum),max=L.length?L[0][1].sum:1;
+  ul.replaceChildren(...L.map(([k,o])=>{const li=el("li"),row=el("div","row"),b=el("div","bar");row.append(el("span","",`${k} ${o.n}번`),el("b","num",won(o.sum)));b.style.width=o.sum/max*100+"%";li.append(row,b);return li}));
+  return L.filter(x=>x[0]!==none)}
+function monthDays(v){const[y,m]=v.split("-").map(Number),n=new Date(y,m,0).getDate();return Array.from({length:n},(_,i)=>`${v}-${pad(i+1)}`)}
+function renderLook(){const[y,m]=rv.split("-").map(Number);$("rmonth").textContent=`${y}년 ${m}월`;$("rnext").disabled=rv>=today().slice(0,7);
+  const all=monthDays(rv).flatMap(d=>day(d).spends),want=all.filter(x=>!x.need),sum=all.reduce((a,x)=>a+x.amt,0);
+  const c=bars($("catBars"),all,"cat","종류 안 고름"),w=bars($("whyBars"),want,"why","이유 안 고름");
+  $("catText").textContent=!all.length?"이 달에 적은 쓴 돈이 없어요.":`모두 ${won(sum)}을 썼어요.`+(c.length?` 가장 많이 쓴 곳은 ${c[0][0]}이에요.`.replace(/(커피·음료|기타|놀이)이에요/,"$1예요"):"");
+  $("whyText").textContent=!want.length?"꼭 필요한 돈 말고는 쓴 돈이 없어요.":w.length?`돈이 가장 많이 나간 이유는 '${w[0][0]}'였어요. 꼭 필요한 돈은 뺐어요.`:"돈을 적을 때 이유를 고르면 여기에 모여요.";
+  paint()}
+const moveR=n=>{const[y,m]=rv.split("-").map(Number);rv=iso(new Date(y,m-1+n,1)).slice(0,7);renderLook()};
+$("rprev").onclick=()=>moveR(-1);$("rnext").onclick=()=>moveR(1);
+const F='"Gasoek One","Malgun Gothic",sans-serif',B='"IBM Plex Sans KR","Malgun Gothic",sans-serif';
+function paint(){const c=$("card").getContext("2d"),[y,m]=rv.split("-").map(Number),D=monthDays(rv);
+  const n=D.filter(d=>status(d)==="zip").length;let best=0,run=0;for(const d of D){run=status(d)==="zip"?run+1:0;best=Math.max(best,run)}
+  const saved=S.saves.filter(x=>x.date.startsWith(rv)).reduce((a,x)=>a+x.amt,0);
+  const txt=(t,x,yy,f,col="#141F5A",al="left")=>{c.font=f;c.fillStyle=col;c.textAlign=al;c.fillText(t,x,yy)};
+  c.fillStyle="#FFDF6B";c.fillRect(0,0,1080,1350);c.textBaseline="alphabetic";
+  txt(`${y}년 ${m}월`,72,110,`600 40px ${B}`);txt(n?`지갑을 ${n}번`:"다음엔 지갑을",72,205,`84px ${F}`);txt(n?"꾹 잠갔어요":"꾹 잠가 봐요",72,305,`84px ${F}`);
+  c.save();c.translate(40,275);c.scale(2.5,2.72);c.fillStyle="#2545C4";c.fill(new Path2D("M62 34H338Q378 34 382 78L392 214Q396 272 338 274H62Q4 272 8 214L18 78Q22 34 62 34Z"));
+  c.strokeStyle="#8EA4FF";c.lineWidth=2;c.setLineDash([8,6]);c.stroke(new Path2D("M62 44H338Q369 44 372 80L382 212Q385 262 338 264H62Q15 262 18 212L28 80Q31 44 62 44Z"));c.restore();
+  const first=new Date(y,m-1,1).getDay(),W=108,H=88,x0=540-W*3.5,y0=700-H*Math.ceil((first+D.length)/7)/2;
+  D.forEach((d,i)=>{const k=first+i,wd=k%7,x=x0+wd*W,yy=y0+Math.floor(k/7)*H,s=status(d);
+    if(s==="zip"){const L=wd>0&&i>0&&status(D[i-1])==="zip",R=wd<6&&i<D.length-1&&status(D[i+1])==="zip";c.fillStyle="#fff";c.beginPath();c.roundRect(x+(L?0:4),yy+4,W-(L?0:4)-(R?0:4),H-8,[L?0:18,R?0:18,R?0:18,L?0:18]);c.fill();
+      c.fillStyle="#2545C4";for(let q=x+(L?2:14);q<x+W-(R?0:14);q+=12)c.fillRect(q,yy+61,7,11);txt(i+1,x+W/2,yy+47,`700 32px ${B}`,"#141F5A","center")}
+    else{if(s==="spent"){c.fillStyle="#FF8DB0";c.beginPath();c.roundRect(x+16,yy+8,W-32,H-16,18);c.fill()}txt(i+1,x+W/2,yy+56,`600 32px ${B}`,s==="spent"?"#141F5A":"#C9D3FF","center")}});
+  txt("가장 길게 이어진 날",72,1130,`600 34px ${B}`);txt(`${best}일`,72,1205,`68px ${F}`);
+  txt("참아서 지킨 돈",480,1130,`600 34px ${B}`);txt(won(saved),480,1205,`${saved>99999999?50:68}px ${F}`);
+  txt("지갑 꾹",1008,1300,`38px ${F}`,"#2545C4","right");
+  $("card").setAttribute("aria-label",`${y}년 ${m}월 결과. 안 쓴 날 ${n}일, 가장 길게 ${best}일 연속, 참아서 지킨 돈 ${won(saved)}`)}
+const glyphs="지갑을번꾹잠갔어요다음엔가봐년월가장길게이어진날일참아서킨돈원0123456789,";
+const fonts=Promise.all([`84px "Gasoek One"`,`600 32px "IBM Plex Sans KR"`,`700 32px "IBM Plex Sans KR"`].map(f=>document.fonts.load(f,glyphs))).catch(()=>{});
+fonts.then(()=>paint());
+function saveFile(blob,name){const a=el("a");a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000)}
+$("share").onclick=()=>$("card").toBlob(async b=>{if(!b){toast("그림을 만들지 못했어요. 다시 눌러 주세요.");return}const name=`지갑꾹-${rv}.png`,f=new File([b],name,{type:"image/png"});
+  if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f]});return}catch(e){if(e.name==="AbortError")return}}
+  saveFile(b,name);toast("결과 카드를 그림 파일로 저장했어요.")},"image/png");
+
+/* 저녁 알림: 휴대폰 캘린더의 매일 반복 일정 */
+const T1="지갑 잠글 시간",T2="오늘 돈을 안 썼다면 지갑 꾹에서 지퍼를 잠그세요.";
+function alarmAt(){const v=$("alarm").value;if(!v){toast("알림 시각을 먼저 고르세요.");$("alarm").focus();return null}
+  const s=parse(today()),[h,mi]=v.split(":").map(Number);s.setHours(h,mi);const f=d=>iso(d).replace(/-/g,"")+"T"+pad(d.getHours())+pad(d.getMinutes())+"00";return[f(s),f(new Date(+s+6e5))]}
+$("alarm").onchange=()=>{if($("alarm").value){S.alarm=$("alarm").value;save()}};
+function gcalUrl(a){return"https://calendar.google.com/calendar/render?"+new URLSearchParams({action:"TEMPLATE",text:T1,details:T2,dates:a.join("/"),ctz:Intl.DateTimeFormat().resolvedOptions().timeZone||"Asia/Seoul",recur:"RRULE:FREQ=DAILY"})}
+function icsText(a){return["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//no-spend-purse//KO","BEGIN:VEVENT","UID:no-spend-purse-"+uid(),"DTSTAMP:"+new Date().toISOString().replace(/[-:]|\.\d+/g,""),"DTSTART:"+a[0],"DTEND:"+a[1],"RRULE:FREQ=DAILY","SUMMARY:"+T1,"DESCRIPTION:"+T2,"TRANSP:TRANSPARENT","BEGIN:VALARM","ACTION:DISPLAY","DESCRIPTION:"+T1,"TRIGGER:PT0M","END:VALARM","END:VEVENT","END:VCALENDAR",""].join("\r\n")}
+$("gcal").onclick=()=>{const a=alarmAt();if(a)window.open(gcalUrl(a),"_blank","noopener")};
+$("ics").onclick=()=>{const a=alarmAt();if(a){saveFile(new Blob([icsText(a)],{type:"text/calendar"}),"지갑꾹-저녁알림.ics");toast("받은 파일을 열어 캘린더에 추가하세요.")}};
+
 /* 입력 창 */
-let mode,at;
+let mode,at,fromWait;
+for(const[id,n,L]of[["cats","cat",CATS],["whys","why",WHYS]])$(id).append(...L.map(v=>{const l=el("label"),i=el("input");i.type="radio";i.name=n;i.value=v;l.append(i,el("span","",v));return l}));
+const picked=n=>document.querySelector(`input[name=${n}]:checked`)?.value||"";
+$("need").onchange=()=>$("whyF").hidden=$("need").checked;
 const forms={
   save:{t:"무엇을 참았나요?",n:"참은 것",a:"안 쓴 금액 (원)",ok:"참은 돈 적기",chips:[["커피",4500],["간식",3000],["배달 음식",20000],["택시",10000]]},
   spend:{t:"얼마를 썼나요?",n:"산 것 (안 적어도 돼요)",a:"쓴 금액 (원)",ok:"쓴 돈 적기"},
+  wait:{t:"무엇을 사고 싶나요?",n:"사고 싶은 것",a:"가격 (원)",ok:"대기함에 넣기"},
   goal:{t:"한 달에 며칠 안 쓸까요?",a:"목표 날수 (1~31일)",ok:"목표 저장"},
   wish:{t:"무엇을 갖고 싶나요?",n:"갖고 싶은 것",a:"가격 (원)",ok:"저장"}};
 const digits=()=>$("amt").value.replace(/\D/g,"").slice(0,9);
-function open(m,d){mode=m;at=d||today();const f=forms[m];$("dT").textContent=f.t;$("nameL").hidden=!f.n;$("nameL").firstElementChild.textContent=f.n||"";$("amtL").firstElementChild.textContent=f.a;$("ok").textContent=f.ok;$("needL").hidden=m!=="spend";$("need").checked=false;$("err").textContent="";
+function open(m,d,w){mode=m;fromWait=w||null;at=d||today();const f=forms[m];$("dT").textContent=f.t;$("nameL").hidden=!f.n;$("nameL").firstElementChild.textContent=f.n||"";$("amtL").firstElementChild.textContent=f.a;$("ok").textContent=f.ok;$("needL").hidden=m!=="spend";$("need").checked=false;$("catF").hidden=$("whyF").hidden=m!=="spend";document.querySelectorAll(".pick input").forEach(i=>i.checked=false);$("err").textContent="";
   $("name").value=m==="wish"&&S.wish?S.wish.name:"";$("amt").value=m==="goal"?S.goal:m==="wish"&&S.wish?S.wish.amt.toLocaleString("ko-KR"):"";
+  if(w){$("name").value=w.name;$("amt").value=w.amt.toLocaleString("ko-KR")}
   $("chips").hidden=!f.chips;$("chips").replaceChildren(...(f.chips||[]).map(([n,a])=>{const b=el("button","",n);b.type="button";b.onclick=()=>{$("name").value=n;$("amt").value=a.toLocaleString("ko-KR")};return b}));
-  $("dlg").showModal();if(m!=="save")(m==="wish"?$("name"):$("amt")).focus()}
+  $("dlg").showModal();$("dlg").scrollTop=0;if(m!=="save"&&!w)(m==="wish"||m==="wait"?$("name"):$("amt")).focus()}
 $("amt").oninput=()=>{const v=digits();$("amt").value=v?Number(v).toLocaleString("ko-KR"):""};
 $("form").onsubmit=e=>{e.preventDefault();const n=Number(digits()),name=$("name").value.trim();
   if(!n||(mode==="goal"&&n>31)){$("err").textContent=mode==="goal"?"1부터 31 사이의 숫자를 적으세요.":"금액을 숫자로 적으세요.";$("amt").focus();return}
   let msg;
   if(mode==="save"){S.saves.push({id:uid(),date:at,name,amt:n});msg=won(n)+"을 지켰어요."}
-  else if(mode==="spend"){const need=$("need").checked,o=edit(at);o.spends.push({id:uid(),amt:n,name,need});if(!need)o.zip=false;msg="쓴 돈을 적었어요."}
+  else if(mode==="spend"){const need=$("need").checked,o=edit(at);o.spends.push({id:uid(),amt:n,name,need,cat:picked("cat"),why:need?"":picked("why")});if(fromWait)S.waits=S.waits.filter(i=>i!==fromWait);if(!need)o.zip=false;msg="쓴 돈을 적었어요."}
+  else if(mode==="wait"){S.waits.push({id:uid(),at:Date.now(),name,amt:n});msg="대기함에 넣었어요. 24시간 뒤에 다시 물어볼게요."}
   else if(mode==="goal"){S.goal=n;msg="목표를 저장했어요."}else{S.wish={name,amt:n};msg="갖고 싶은 것을 저장했어요."}
   $("dlg").close();if(save())toast(msg)};
 $("cancel").onclick=()=>$("dlg").close();
-$("addSave").onclick=()=>open("save");$("addSpend").onclick=()=>open("spend");$("editGoal").onclick=()=>open("goal");$("editWish").onclick=()=>open("wish");
+$("addSave").onclick=()=>open("save");$("addSpend").onclick=()=>open("spend");$("addWait").onclick=()=>open("wait");$("editGoal").onclick=()=>open("goal");$("editWish").onclick=()=>open("wish");
 const move=n=>{const[y,m]=view.split("-").map(Number);view=iso(new Date(y,m-1+n,1)).slice(0,7);sel=view===today().slice(0,7)?today():view+"-01";renderCal()};
 $("prev").onclick=()=>move(-1);$("next").onclick=()=>move(1);
 document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{document.querySelectorAll("nav button").forEach(x=>x===b?x.setAttribute("aria-current","page"):x.removeAttribute("aria-current"));document.querySelectorAll("section").forEach(s=>s.classList.toggle("on",s.id==="p-"+b.dataset.p));scrollTo(0,0)});
 
 /* 백업 */
-$("backup").onclick=()=>{const a=el("a");a.href=URL.createObjectURL(new Blob([JSON.stringify(S,null,1)],{type:"application/json"}));a.download=`지갑꾹-백업-${today()}.json`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)};
+$("backup").onclick=()=>{saveFile(new Blob([JSON.stringify(S,null,1)],{type:"application/json"}),`지갑꾹-백업-${today()}.json`)};
 $("restore").onclick=()=>$("file").click();
 $("file").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;let n;try{n=clean(JSON.parse(await f.text()))}catch{toast("지갑 꾹 백업 파일이 아니에요. 다른 파일을 골라 주세요.");return}
   if(confirm("지금 기록을 지우고 백업 파일의 기록으로 바꿀까요?")){S=n;if(save())toast("백업을 불러왔어요.")}};
 
 /* 자정이 지나거나 다른 탭에서 바뀌면 새로 그리기 */
-function checkDay(){if(rendered!==today()){const old=rendered;if(sel===old){sel=today();view=sel.slice(0,7)}render()}}
-setInterval(checkDay,30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkDay()});
+function checkDay(){if(rendered!==today()){const old=rendered;if(sel===old){sel=today();view=sel.slice(0,7)}if(rv===old.slice(0,7))rv=today().slice(0,7);render()}}
+const dueN=()=>S.waits.filter(x=>Date.now()-x.at>=WAIT).length;let dueSeen=0;
+function checkWaits(){if(dueN()!==dueSeen){dueSeen=dueN();renderWaits()}}
+setInterval(()=>{checkDay();checkWaits()},30000);document.addEventListener("visibilitychange",()=>{if(!document.hidden){checkDay();renderWaits()}});
 addEventListener("storage",e=>{if(e.key===KEY){load();render()}});
 load();draw(status(today())==="zip"?1:0);render();
 </script>
