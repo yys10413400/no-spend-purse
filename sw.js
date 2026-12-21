@@ -1,5 +1,5 @@
 // 인터넷이 없어도 열리게 앱 파일과 글꼴을 폰에 담아 둡니다.
-const PRE = "no-spend-purse-", NAME = PRE + "v1";
+const PRE = "no-spend-purse-", NAME = PRE + "v2";
 const FILES = ["./", "manifest.webmanifest", "icon-192.png", "icon-180.png", "icon-512.png"];
 self.addEventListener("install", (e) => e.waitUntil(
   caches.open(NAME).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
